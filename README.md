@@ -1,34 +1,31 @@
 # Home Assistant Oncharger EV integration
 
 The integration connects directly to your Oncharger over the local network.
-Enter the charger’s IP address and the credentials from its System tab.
+
+Enter the charger's IP address and the credentials from its `System` tab.
 
 Tested with:
 * [32A one-phase Wi-Fi charger](https://oncharger.com.ua/ua/p1422951216-oncharger-gbt-32a.html)
 * [32A three-phase Wi-Fi charger](https://oncharger.com.ua/ua/p1044770084-zaryadnaya-stantsiya-dlya.html)
 
-## Highlights
+## Boost
 
-### Have your charger sensors at a glance
+**This integration does not support Boost.** Keep Boost disabled in the
+charger's web dashboard.
 
-<img src="https://github.com/krasnoukhov/homeassistant-oncharger/assets/944286/cf51f9e0-54d9-41ae-809e-9439d65de051" alt="sensors" width="400">
+This fork is designed for setups where Home Assistant monitors household load
+and a separate charging controller (a third-party component) uses those readings
+to adjust **Maximum current**. Enabling Boost would let two controllers change
+the same setting.
 
-### Use the UI to set up integration
-
-<img src="https://github.com/krasnoukhov/homeassistant-oncharger/assets/944286/4d152f06-bf6f-4656-90c8-462e814c1494" alt="setup" width="400">
+If you don't have both load monitoring and a separate controller, consider
+sticking with the [original Oncharger integration](https://github.com/krasnoukhov/homeassistant-oncharger),
+which includes Boost switch.
 
 ## Installation
 
-### Via HACS
-
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=krasnoukhov&repository=homeassistant-oncharger&category=Integration)
-
-* Search for "Oncharger" on HACS tab in Home Assistant
-* Click on three dots and use the "Download" option
-* Follow the steps
-* Restart Home Assistant
-
-### Manual Installation (not recommended)
-
-* Copy the entire `custom_components/oncharger/` directory to your server's `<config>/custom_components` directory
-* Restart Home Assistant
+1. [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=BR0kEN-&repository=homeassistant-oncharger&category=Integration)
+2. Search for "Oncharger" on HACS tab in Home Assistant
+4. Click on three dots and use the "Download" option
+5. Follow the steps
+6. Restart Home Assistant
