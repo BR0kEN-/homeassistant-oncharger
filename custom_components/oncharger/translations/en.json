@@ -27,7 +27,22 @@
       "unknown": "Unknown error"
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "description": "To check firmware every 6 hours, enter the password from the charger's Service tab. Home Assistant sends the charger ID, installed version and this password to my.oncharger.com. Submit an empty password to disable checks.",
+        "data": {
+          "firmware_password": "OnCharger firmware service password"
+        }
+      }
+    }
+  },
   "entity": {
+    "update": {
+      "firmware": {
+        "name": "Firmware"
+      }
+    },
     "number": {
       "maximum_charging_current": {
         "name": "Maximum current"

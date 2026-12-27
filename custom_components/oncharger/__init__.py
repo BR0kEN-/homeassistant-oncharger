@@ -17,15 +17,20 @@ from .oncharger import InvalidAuth, Oncharger
 from .coordinator import OnchargerCoordinator
 from .const import DOMAIN, IP_ADDRESS
 
-PLATFORMS = [Platform.SENSOR, Platform.NUMBER, Platform.LOCK, Platform.SWITCH]
+PLATFORMS = [
+    Platform.SENSOR,
+    Platform.NUMBER,
+    Platform.LOCK,
+    Platform.SWITCH,
+    Platform.UPDATE,
+]
 
 _LOGGER = logging.getLogger(__name__)
 
 
-async def update_listener(hass, entry):
-    """Handle options update."""
-    coordinator: OnchargerCoordinator = hass.data[DOMAIN][entry.entry_id]
-    await coordinator.async_request_refresh()
+async def update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Apply firmware checker options to the update platform."""
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

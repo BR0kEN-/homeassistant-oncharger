@@ -14,10 +14,12 @@ DEVICE_TYPE = "device_type"
 IP_ADDRESS = CONF_IP_ADDRESS
 LOCAL = "local"
 PASSWORD = "password"
+FIRMWARE_PASSWORD = "firmware_password"
 SINGLE_PHASE = "single_phase"
 THREE_PHASE = "three_phase"
 USERNAME = "username"
 
+CHARGER_FIRMWARE_KEY = "ver"
 CHARGER_LOCKED_UNLOCKED_KEY = "loc"
 CHARGER_MAX_AVAILABLE_POWER_KEY = "mp"
 CHARGER_MAX_CHARGING_CURRENT_KEY = "pilot"
