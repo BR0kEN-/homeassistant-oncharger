@@ -52,6 +52,9 @@
       "maximum_charging_current": {
         "name": "Maximum current"
       },
+      "minimum_voltage": {
+        "name": "Minimum voltage"
+      },
       "max_phase_current": {
         "name": "Maximum total phase current"
       }

@@ -12,6 +12,7 @@ import requests
 
 from .const import (
     CHARGER_DYNAMIC_LOAD_KEY,
+    CHARGER_MIN_VOLTAGE_KEY,
     HTTP_TIMEOUT,
     IP_ADDRESS,
     PASSWORD,
@@ -50,6 +51,12 @@ class Oncharger:
         self._get_request(
             path="api",
             query=f"param=lock&value={str(lock).lower()}",
+        )
+
+    def set_min_voltage(self, voltage: int) -> None:
+        """Set the minimum charging voltage in volts."""
+        self._get_request(
+            path="api", query=f"param={CHARGER_MIN_VOLTAGE_KEY}&value={voltage}"
         )
 
     def set_dynamic_load(self, enabled: bool) -> None:
