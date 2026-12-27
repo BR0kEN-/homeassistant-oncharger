@@ -5,13 +5,15 @@ from __future__ import annotations
 from homeassistant.exceptions import HomeAssistantError
 
 import logging
-from typing import Any
+from typing import Any, Literal
 
 from urllib.parse import urlparse
 import requests
 
 from .const import (
+    CHARGER_MAX_CHARGING_CURRENT_KEY,
     CHARGER_DYNAMIC_LOAD_KEY,
+    CHARGER_MAX_VOLTAGE_KEY,
     CHARGER_MIN_VOLTAGE_KEY,
     HTTP_TIMEOUT,
     IP_ADDRESS,
@@ -43,7 +45,7 @@ class Oncharger:
         """Set Oncharger max charging current."""
         self._get_request(
             path="api",
-            query=f"param=pilot&value={charging_current}",
+            query=f"param={CHARGER_MAX_CHARGING_CURRENT_KEY}&value={charging_current}",
         )
 
     def set_lock_unlock(self, lock: bool) -> None:
@@ -53,10 +55,10 @@ class Oncharger:
             query=f"param=lock&value={str(lock).lower()}",
         )
 
-    def set_min_voltage(self, voltage: int) -> None:
-        """Set the minimum charging voltage in volts."""
+    def set_voltage(self, voltage: int, boundary: Literal["minVolt", "maxVolt"]) -> None:
+        """Set the maximum charging voltage in volts."""
         self._get_request(
-            path="api", query=f"param={CHARGER_MIN_VOLTAGE_KEY}&value={voltage}"
+            path="api", query=f"param={boundary}&value={voltage}",
         )
 
     def set_dynamic_load(self, enabled: bool) -> None:

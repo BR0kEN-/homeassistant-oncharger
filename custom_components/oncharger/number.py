@@ -1,6 +1,6 @@
 """Home Assistant component for accessing the Oncharger API.
 
-The number component controls charging current and minimum voltage.
+The number component controls charging current and voltage limits.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import (
     CHARGER_MAX_AVAILABLE_POWER_KEY,
     CHARGER_MAX_CHARGING_CURRENT_KEY,
+    CHARGER_MAX_VOLTAGE_KEY,
     CHARGER_MIN_VOLTAGE_KEY,
     DOMAIN,
 )
@@ -43,7 +44,17 @@ ENTITY_DESCRIPTIONS: dict[str, NumberEntityDescription] = {
         device_class=NumberDeviceClass.VOLTAGE,
         native_unit_of_measurement=UnitOfElectricPotential.VOLT,
         native_min_value=160,
-        native_max_value=200,
+        native_max_value=229,
+        native_step=1,
+        mode=NumberMode.BOX,
+    ),
+    CHARGER_MAX_VOLTAGE_KEY: NumberEntityDescription(
+        key=CHARGER_MAX_VOLTAGE_KEY,
+        translation_key="maximum_voltage",
+        device_class=NumberDeviceClass.VOLTAGE,
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        native_min_value=210,
+        native_max_value=269,
         native_step=1,
         mode=NumberMode.BOX,
     ),
@@ -86,15 +97,33 @@ class OnchargerNumber(OnchargerEntity, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         """Write the requested charger setting."""
-        if self.entity_description.key == CHARGER_MIN_VOLTAGE_KEY:
-            if not (
-                self.native_min_value <= value <= self.native_max_value
-                and float(value).is_integer()
-            ):
-                raise ServiceValidationError(
-                    "Minimum voltage must be a whole number from 160 to 200 V"
-                )
-            await self.coordinator.async_set_min_voltage(int(value))
+        key = self.entity_description.key
+        if key == CHARGER_MAX_CHARGING_CURRENT_KEY:
+            await self.coordinator.async_set_charging_current(value)
             return
 
-        await self.coordinator.async_set_charging_current(value)
+        if not (
+            self.native_min_value <= value <= self.native_max_value
+            and float(value).is_integer()
+        ):
+            raise ServiceValidationError(
+                f"Voltage must be a whole number from {self.native_min_value:g} "
+                f"to {self.native_max_value:g} V"
+            )
+
+        other_key = (
+            CHARGER_MAX_VOLTAGE_KEY
+            if key == CHARGER_MIN_VOLTAGE_KEY
+            else CHARGER_MIN_VOLTAGE_KEY
+        )
+        other_voltage = self.coordinator.data.get(other_key)
+        if other_voltage is not None and (
+            (key == CHARGER_MIN_VOLTAGE_KEY and value > other_voltage)
+            or (key == CHARGER_MAX_VOLTAGE_KEY and value < other_voltage)
+        ):
+            raise ServiceValidationError(
+                "Minimum voltage must not exceed maximum voltage",
+            )
+
+        if key in (CHARGER_MAX_VOLTAGE_KEY, CHARGER_MIN_VOLTAGE_KEY):
+            await self.coordinator.async_set_voltage(int(value), key)

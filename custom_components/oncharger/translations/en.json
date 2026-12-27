@@ -55,6 +55,9 @@
       "minimum_voltage": {
         "name": "Minimum voltage"
       },
+      "maximum_voltage": {
+        "name": "Maximum voltage"
+      },
       "max_phase_current": {
         "name": "Maximum total phase current"
       }

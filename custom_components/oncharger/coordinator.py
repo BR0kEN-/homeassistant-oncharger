@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 import logging
-from typing import Any
+from typing import Any, Literal
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -86,9 +86,9 @@ class OnchargerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self.hass.async_add_executor_job(self._set_lock_unlock, lock)
         await self.async_request_refresh()
 
-    async def async_set_min_voltage(self, voltage: int) -> None:
-        """Set the minimum voltage and refresh the reported configuration."""
-        await self.hass.async_add_executor_job(self._oncharger.set_min_voltage, voltage)
+    async def async_set_voltage(self, voltage: int, boundary: Literal["minVolt", "maxVolt"]) -> None:
+        """Set the min/max voltage and refresh the reported configuration."""
+        await self.hass.async_add_executor_job(self._oncharger.set_voltage, voltage, boundary)
         await self.async_request_refresh()
 
     async def async_set_dynamic_load(self, enabled: bool) -> None:
