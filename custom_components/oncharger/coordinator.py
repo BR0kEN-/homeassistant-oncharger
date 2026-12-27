@@ -11,7 +11,6 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from .oncharger import Oncharger
 from .const import (
-    CHARGER_DYNAMIC_LOAD_KEY,
     CHARGER_CURRENT_KEY,
     CHARGER_VOLTAGE_KEY,
     DOMAIN,

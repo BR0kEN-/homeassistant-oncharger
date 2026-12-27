@@ -79,6 +79,24 @@
     "switch": {
       "dynamic_load": {
         "name": "Dynamic Load"
+      },
+      "safety_rcd": {
+        "name": "Safety: RCD check"
+      },
+      "safety_grounding": {
+        "name": "Safety: Grounding check"
+      },
+      "safety_power_contactor": {
+        "name": "Safety: Power contactor check"
+      },
+      "safety_station_temperature": {
+        "name": "Safety: Station temperature check"
+      },
+      "safety_battery_temperature": {
+        "name": "Safety: Battery temperature check"
+      },
+      "safety_ev_connector": {
+        "name": "Safety: EV connector check"
       }
     }
   }

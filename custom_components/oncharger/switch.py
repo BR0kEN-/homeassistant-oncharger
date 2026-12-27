@@ -1,34 +1,41 @@
 from __future__ import annotations
-import logging
-import math
+
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import (
-    UnitOfElectricCurrent,
-    STATE_UNKNOWN,
-    ATTR_UNIT_OF_MEASUREMENT,
-)
-from homeassistant.core import HomeAssistant, Event, EventStateChangedData
+from homeassistant.const import EntityCategory
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.event import async_track_state_change_event
-from homeassistant.util.unit_conversion import ElectricCurrentConverter
 
-from .const import (
-    CHARGER_DYNAMIC_LOAD_KEY,
-    DOMAIN,
-)
+from .const import DOMAIN
 from .coordinator import OnchargerCoordinator
 from .entity import OnchargerEntity
 
-DYNAMIC_LOAD_DESCRIPTION = SwitchEntityDescription(
-    key=CHARGER_DYNAMIC_LOAD_KEY,
-    translation_key="dynamic_load",
-    icon="mdi:current-ac",
-)
 
-_LOGGER = logging.getLogger(__name__)
+def _safety_switch(key: str, translation_key: str) -> SwitchEntityDescription:
+    """Describe a charger safety check in the device's configuration section."""
+    return SwitchEntityDescription(
+        key=key,
+        translation_key=translation_key,
+        entity_category=EntityCategory.CONFIG,
+        icon="mdi:shield-check-outline",
+    )
+
+
+SWITCH_DESCRIPTIONS = (
+    SwitchEntityDescription(
+        key="dynamicLoad",
+        translation_key="dynamic_load",
+        icon="mdi:current-ac",
+    ),
+    _safety_switch("gfcit", "safety_rcd"),
+    _safety_switch("groundt", "safety_grounding"),
+    _safety_switch("relayt", "safety_power_contactor"),
+    _safety_switch("tempt", "safety_station_temperature"),
+    _safety_switch("ventt", "safety_battery_temperature"),
+    _safety_switch("diodet", "safety_ev_connector"),
+)
 
 
 async def async_setup_entry(
@@ -36,25 +43,26 @@ async def async_setup_entry(
 ) -> None:
     """Create Oncharger switch entities in HASS."""
     coordinator: OnchargerCoordinator = hass.data[DOMAIN][entry.entry_id]
-    entities: list[SwitchEntity] = []
 
-    if CHARGER_DYNAMIC_LOAD_KEY in coordinator.data:
-        entities.append(
-            OnchargerDynamicLoadSwitch(
-                hass, coordinator, entry, DYNAMIC_LOAD_DESCRIPTION
-            )
-        )
-    async_add_entities(entities)
+    async_add_entities(
+        [
+            OnchargerSwitch(hass, coordinator, entry, description)
+            for description in SWITCH_DESCRIPTIONS
+            if description.key in coordinator.data
+        ]
+    )
 
 
-class OnchargerDynamicLoadSwitch(OnchargerEntity, SwitchEntity):
+class OnchargerSwitch(OnchargerEntity, SwitchEntity):
+    """Control an Oncharger setting represented by a numeric flag."""
+
     @property
     def is_on(self) -> bool | None:
-        value = self.coordinator.data.get(CHARGER_DYNAMIC_LOAD_KEY)
+        value = self.coordinator.data.get(self.entity_description.key)
         return bool(value) if value in (0, 1) else None
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self.coordinator.async_set_param(CHARGER_DYNAMIC_LOAD_KEY, 1)
+        await self.coordinator.async_set_param(self.entity_description.key, 1)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.coordinator.async_set_param(CHARGER_DYNAMIC_LOAD_KEY, 0)
+        await self.coordinator.async_set_param(self.entity_description.key, 0)
