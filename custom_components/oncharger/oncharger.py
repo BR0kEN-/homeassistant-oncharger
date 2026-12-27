@@ -1,22 +1,20 @@
-"""Oncharger integration."""
-
 from __future__ import annotations
 
-from homeassistant.exceptions import HomeAssistantError
-
 import logging
-from typing import Any, Literal
-
+from collections.abc import Mapping
+from typing import Any
 from urllib.parse import urlparse
+
 import requests
+from homeassistant.exceptions import HomeAssistantError
 
 from .const import HTTP_TIMEOUT, IP_ADDRESS, PASSWORD, USERNAME
 
 _LOGGER = logging.getLogger(__name__)
 
 
-class Oncharger:
-    def __init__(self, data: dict[str, Any]) -> None:
+class OnCharger:
+    def __init__(self, data: Mapping[str, Any]) -> None:
         self._api_url = urlparse(f"http://{data[IP_ADDRESS]}")
         self._username = data[USERNAME]
         self._password = data[PASSWORD]
@@ -34,9 +32,8 @@ class Oncharger:
         )
 
     def _get_request(self, path: str, query: str | None = None) -> dict[str, Any]:
-        """Make GET request to the Oncharger API."""
         url = self._api_url._replace(path=f"/{path}", query=query or "")
-        _LOGGER.debug(f"Oncharger request: GET {url.geturl()}")
+        _LOGGER.debug("OnCharger request: GET %s", url.geturl())
         try:
             r = requests.get(
                 url.geturl(),
@@ -44,8 +41,8 @@ class Oncharger:
                 timeout=HTTP_TIMEOUT,
             )
             r.raise_for_status()
-            _LOGGER.debug(f"Oncharger status: {r.status_code}")
-            _LOGGER.debug(f"Oncharger response: {r.text}")
+            _LOGGER.debug("OnCharger status: %s", r.status_code)
+            _LOGGER.debug("OnCharger response: %s", r.text)
             json = r.json()
 
             if json.get("err.auth.msg"):
@@ -57,10 +54,13 @@ class Oncharger:
         except requests.exceptions.ConnectionError as connection_error:
             raise ConnectionError from connection_error
         except requests.exceptions.HTTPError as http_error:
-            if http_error.response.status_code == 403:
+            if (
+                http_error.response is not None
+                and http_error.response.status_code == 403
+            ):
                 raise InvalidAuth from http_error
             raise ConnectionError from http_error
 
 
 class InvalidAuth(HomeAssistantError):
-    """Error to indicate there is invalid auth."""
+    pass

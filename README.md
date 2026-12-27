@@ -1,6 +1,6 @@
-# Home Assistant Oncharger EV integration
+# Home Assistant OnCharger EV integration
 
-The integration connects directly to your Oncharger over the local network.
+The integration connects directly to your OnCharger over the local network.
 
 Enter the charger's IP address and the credentials from its `System` tab.
 
@@ -10,7 +10,7 @@ Tested with:
 
 ## Firmware checks
 
-Open the Oncharger integration in **Settings → Devices & services** and choose
+Open the `OnCharger` integration in **Settings → Devices & services** and choose
 **Configure**. Enter the charger’s **Service** password to enable firmware checks.
 Leave the field empty and submit to disable checks. Local controls work either way.
 
@@ -32,13 +32,13 @@ to adjust **Maximum current**. Enabling Boost would let two controllers change
 the same setting.
 
 If you don't have both load monitoring and a separate controller, consider
-sticking with the [original Oncharger integration](https://github.com/krasnoukhov/homeassistant-oncharger),
+sticking with the [original OnCharger integration](https://github.com/krasnoukhov/homeassistant-oncharger),
 which includes Boost switch.
 
 ## Installation
 
 1. [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=BR0kEN-&repository=homeassistant-oncharger&category=Integration)
-2. Search for "Oncharger" on HACS tab in Home Assistant
+2. Search for `OnCharger` on HACS tab in Home Assistant
 4. Click on three dots and use the "Download" option
 5. Follow the steps
 6. Restart Home Assistant

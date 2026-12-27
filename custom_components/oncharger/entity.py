@@ -1,5 +1,3 @@
-"""Base entity for the Oncharger integration."""
-
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
@@ -15,22 +13,19 @@ from .const import (
     DOMAIN,
     IP_ADDRESS,
 )
-from .coordinator import OnchargerCoordinator
+from .coordinator import OnChargerCoordinator
 
 
-class OnchargerEntity(CoordinatorEntity[OnchargerCoordinator]):
-    """Defines a base Oncharger entity."""
-
+class OnChargerEntity(CoordinatorEntity[OnChargerCoordinator]):
     _attr_has_entity_name = True
 
     def __init__(
         self,
         hass: HomeAssistant,
-        coordinator: OnchargerCoordinator,
+        coordinator: OnChargerCoordinator,
         entry: ConfigEntry,
         description: EntityDescription,
     ) -> None:
-        """Initialize a Oncharger entity."""
         super().__init__(coordinator)
 
         self.hass = hass
@@ -47,17 +42,17 @@ class OnchargerEntity(CoordinatorEntity[OnchargerCoordinator]):
 
     @property
     def device_info(self) -> DeviceInfo:
-        """Return device information about this Oncharger device."""
         return DeviceInfo(
+            # Keep the three-part identifier so existing installations retain their device.
             identifiers={
-                (
+                (  # pyright: ignore[reportArgumentType]
                     DOMAIN,
                     str(self.coordinator.data[CHARGER_NAME_KEY]),
                     str(self._entry.data[DEVICE_NAME]),
                 )
             },
             name=self._entry.data[DEVICE_NAME],
-            manufacturer="Oncharger",
+            manufacturer="OnCharger",
             model="Wi-Fi",
             sw_version=self.coordinator.data.get(CHARGER_FIRMWARE_KEY),
             configuration_url=f"http://{self._entry.data[IP_ADDRESS]}",
@@ -65,7 +60,6 @@ class OnchargerEntity(CoordinatorEntity[OnchargerCoordinator]):
 
     @property
     def name(self) -> str:
-        """Return the name of the entity."""
         original = super().name
         key = self.entity_description.key
         suffix = f" {key[-1]}" if key[-1] in ["1", "2", "3"] else ""

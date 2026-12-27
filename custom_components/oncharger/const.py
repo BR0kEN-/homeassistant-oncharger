@@ -1,6 +1,5 @@
-"""Constants for the Oncharger integration."""
-
 from enum import StrEnum
+
 from homeassistant.const import CONF_IP_ADDRESS
 
 DOMAIN = "oncharger"
@@ -38,8 +37,6 @@ CHARGER_VOLTAGE_KEY = "volt"
 
 
 class ChargerState(StrEnum):
-    """Charger Status Description."""
-
     READY = "Ready"
     CONNECTED = "Connected"
     CHARGING = "Charging"

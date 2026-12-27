@@ -1,17 +1,12 @@
-"""Home Assistant component for accessing the Oncharger API.
-
-The number component controls charging current and voltage limits.
-"""
-
 from __future__ import annotations
 
 from typing import cast
 
 from homeassistant.components.number import (
+    NumberDeviceClass,
     NumberEntity,
     NumberEntityDescription,
     NumberMode,
-    NumberDeviceClass,
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import UnitOfElectricCurrent, UnitOfElectricPotential
@@ -26,8 +21,8 @@ from .const import (
     CHARGER_MIN_VOLTAGE_KEY,
     DOMAIN,
 )
-from .coordinator import OnchargerCoordinator
-from .entity import OnchargerEntity
+from .coordinator import OnChargerCoordinator
+from .entity import OnChargerEntity
 
 ENTITY_DESCRIPTIONS: dict[str, NumberEntityDescription] = {
     CHARGER_MAX_CHARGING_CURRENT_KEY: NumberEntityDescription(
@@ -64,21 +59,18 @@ ENTITY_DESCRIPTIONS: dict[str, NumberEntityDescription] = {
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
-    """Create Oncharger number entities in HASS."""
-    coordinator: OnchargerCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: OnChargerCoordinator = hass.data[DOMAIN][entry.entry_id]
 
     async_add_entities(
         [
-            OnchargerNumber(hass, coordinator, entry, description)
+            OnChargerNumber(hass, coordinator, entry, description)
             for ent in coordinator.data
             if (description := ENTITY_DESCRIPTIONS.get(ent))
         ]
     )
 
 
-class OnchargerNumber(OnchargerEntity, NumberEntity):
-    """Representation of the Oncharger number."""
-
+class OnChargerNumber(OnChargerEntity, NumberEntity):
     entity_description: NumberEntityDescription
 
     @property
@@ -90,13 +82,11 @@ class OnchargerNumber(OnchargerEntity, NumberEntity):
 
     @property
     def native_value(self) -> float | None:
-        """Return the value reported by the charger."""
         return cast(
             float | None, self.coordinator.data.get(self.entity_description.key)
         )
 
     async def async_set_native_value(self, value: float) -> None:
-        """Write the requested charger setting."""
         key = self.entity_description.key
         if key == CHARGER_MAX_CHARGING_CURRENT_KEY:
             await self.coordinator.async_set_param(key, value)

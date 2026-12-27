@@ -9,12 +9,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
-from .coordinator import OnchargerCoordinator
-from .entity import OnchargerEntity
+from .coordinator import OnChargerCoordinator
+from .entity import OnChargerEntity
 
 
 def _safety_switch(key: str, translation_key: str) -> SwitchEntityDescription:
-    """Describe a charger safety check in the device's configuration section."""
     return SwitchEntityDescription(
         key=key,
         translation_key=translation_key,
@@ -41,21 +40,18 @@ SWITCH_DESCRIPTIONS = (
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
-    """Create Oncharger switch entities in HASS."""
-    coordinator: OnchargerCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: OnChargerCoordinator = hass.data[DOMAIN][entry.entry_id]
 
     async_add_entities(
         [
-            OnchargerSwitch(hass, coordinator, entry, description)
+            OnChargerSwitch(hass, coordinator, entry, description)
             for description in SWITCH_DESCRIPTIONS
             if description.key in coordinator.data
         ]
     )
 
 
-class OnchargerSwitch(OnchargerEntity, SwitchEntity):
-    """Control an Oncharger setting represented by a numeric flag."""
-
+class OnChargerSwitch(OnChargerEntity, SwitchEntity):
     @property
     def is_on(self) -> bool | None:
         value = self.coordinator.data.get(self.entity_description.key)
