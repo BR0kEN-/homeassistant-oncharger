@@ -9,6 +9,7 @@ from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
+    CHARGER_FIRMWARE_KEY,
     CHARGER_NAME_KEY,
     DEVICE_NAME,
     DOMAIN,
@@ -58,7 +59,7 @@ class OnchargerEntity(CoordinatorEntity[OnchargerCoordinator]):
             name=self._entry.data[DEVICE_NAME],
             manufacturer="Oncharger",
             model="Wi-Fi",
-            sw_version=self.coordinator.data["ver"],
+            sw_version=self.coordinator.data.get(CHARGER_FIRMWARE_KEY),
             configuration_url=f"http://{self._entry.data[IP_ADDRESS]}",
         )
 

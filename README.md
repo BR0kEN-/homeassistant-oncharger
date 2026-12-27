@@ -8,6 +8,19 @@ Tested with:
 * [32A one-phase Wi-Fi charger](https://oncharger.com.ua/ua/p1422951216-oncharger-gbt-32a.html)
 * [32A three-phase Wi-Fi charger](https://oncharger.com.ua/ua/p1044770084-zaryadnaya-stantsiya-dlya.html)
 
+## Firmware checks
+
+Open the Oncharger integration in **Settings → Devices & services** and choose
+**Configure**. Enter the charger’s **Service** password to enable firmware checks.
+Leave the field empty and submit to disable checks. Local controls work either way.
+
+Home Assistant sends the charger ID, installed version and Service password to
+`my.oncharger.com` at startup and every six hours. Use `homeassistant.update_entity`
+to check again manually. The entity's `reported_version` attribute shows the
+version returned by the service. Home Assistant flags an update only when the
+service reports `status: true` and a newer version. Use the charger dashboard to
+install firmware.
+
 ## Boost
 
 **This integration does not support Boost.** Keep Boost disabled in the

@@ -25,6 +25,7 @@ from .const import (
     DEVICE_NAME,
     DEVICE_TYPE,
     DOMAIN,
+    FIRMWARE_PASSWORD,
     IP_ADDRESS,
     LOCAL,
     PASSWORD,
@@ -77,6 +78,14 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._device_name = None
         self._device_type = None
 
+    @staticmethod
+    @callback
+    def async_get_options_flow(
+        config_entry: config_entries.ConfigEntry,
+    ) -> config_entries.OptionsFlow:
+        """Configure optional firmware checks for an existing charger."""
+        return OptionsFlowHandler()
+
     async def async_step_user(self, user_input=None):
         """Handle the initial step."""
         if user_input is None:
@@ -121,4 +130,26 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         data_schema = self.add_suggested_values_to_schema(LOCAL_SCHEMA, user_input)
         return self.async_show_form(
             step_id=LOCAL, data_schema=data_schema, errors=errors
+        )
+
+
+class OptionsFlowHandler(config_entries.OptionsFlow):
+    """Configure the separate firmware service password."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None):
+        """An empty password disables cloud checks."""
+        if user_input is not None:
+            return self.async_create_entry(
+                title="", data=user_input if user_input.get(FIRMWARE_PASSWORD) else {}
+            )
+
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(FIRMWARE_PASSWORD): selector(
+                        {"text": {"type": "password"}}
+                    )
+                }
+            ),
         )
