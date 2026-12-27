@@ -21,8 +21,6 @@ import homeassistant.helpers.config_validation as cv
 
 from .const import (
     ATTR_ENTITY,
-    CLOUD,
-    CONNECTION_TYPE,
     CHARGER_NAME_KEY,
     DEVICE_NAME,
     DEVICE_TYPE,
@@ -37,8 +35,8 @@ from .const import (
     THREE_PHASE,
     USERNAME,
 )
-from .oncharger import Oncharger
-from .coordinator import InvalidAuth, OnchargerCoordinator
+from .oncharger import InvalidAuth, Oncharger
+from .coordinator import OnchargerCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -55,14 +53,8 @@ BOOST_FIELDS = {
         vol.Coerce(int), vol.Range(min=PHASE_MAX_LOAD_MIN)
     ),
 }
-LOGIN_FIELDS = {
-    vol.Required(USERNAME): cv.string,
-    vol.Required(PASSWORD): cv.string,
-}
-
 USER_SCHEMA = vol.Schema(
     {
-        vol.Required(CONNECTION_TYPE, default=LOCAL): vol.In((LOCAL, CLOUD)),
         vol.Required(DEVICE_TYPE, default=SINGLE_PHASE): vol.In(
             (SINGLE_PHASE, THREE_PHASE)
         ),
@@ -71,12 +63,12 @@ USER_SCHEMA = vol.Schema(
 )
 LOCAL_SCHEMA = vol.Schema(
     {
-        vol.Required(IP_ADDRESS): cv.string,
-        **LOGIN_FIELDS,
+        vol.Required(IP_ADDRESS): vol.All(cv.string, vol.Length(min=1)),
+        vol.Required(USERNAME): cv.string,
+        vol.Required(PASSWORD): cv.string,
         **BOOST_FIELDS,
     }
 )
-CLOUD_SCHEMA = vol.Schema(LOGIN_FIELDS)
 OPTIONS_SCHEMA = vol.Schema(BOOST_FIELDS)
 
 
@@ -99,7 +91,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     def __init__(self) -> None:
-        """Start the Wallbox config flow."""
+        """Start the Oncharger config flow."""
         self._device_name = None
         self._device_type = None
 
@@ -121,30 +113,12 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._device_name = user_input[DEVICE_NAME]
         self._device_type = user_input[DEVICE_TYPE]
 
-        if user_input[CONNECTION_TYPE] == LOCAL:
-            return await self.async_step_local()
-        return await self.async_step_cloud()
+        return await self.async_step_local()
 
     async def async_step_local(self, user_input=None):
         """Set up local device details."""
-
-        return await self._async_step_device(
-            step_id=LOCAL,
-            data_schema=LOCAL_SCHEMA,
-            user_input=user_input,
-        )
-
-    async def async_step_cloud(self, user_input=None):
-        """Set up cloud device details."""
-
-        return await self._async_step_device(
-            step_id=CLOUD, data_schema=CLOUD_SCHEMA, user_input=user_input
-        )
-
-    async def _async_step_device(self, step_id=None, data_schema=None, user_input=None):
-        """Set up device details."""
         if user_input is None:
-            return self.async_show_form(step_id=step_id, data_schema=data_schema)
+            return self.async_show_form(step_id=LOCAL, data_schema=LOCAL_SCHEMA)
 
         user_input[DEVICE_NAME] = self._device_name
         user_input[DEVICE_TYPE] = self._device_type
@@ -155,7 +129,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             info = await validate_input(self.hass, user_input)
             options = dict((str(d), user_input.pop(d, None)) for d in BOOST_FIELDS)
 
-            await self.async_set_unique_id(f"{info['unique_id']}-{step_id}")
+            await self.async_set_unique_id(f"{info['unique_id']}-{LOCAL}")
             self._abort_if_unique_id_configured()
 
             return self.async_create_entry(
@@ -171,9 +145,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             _LOGGER.exception(f"Unexpected exception {exception_error}")
             errors["base"] = "unknown"
 
-        data_schema = self.add_suggested_values_to_schema(data_schema, user_input)
+        data_schema = self.add_suggested_values_to_schema(LOCAL_SCHEMA, user_input)
         return self.async_show_form(
-            step_id=step_id, data_schema=data_schema, errors=errors
+            step_id=LOCAL, data_schema=data_schema, errors=errors
         )
 
 
@@ -191,9 +165,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         if user_input is None:
             return self.async_show_form(
                 step_id="init",
-                data_schema=(
-                    data_schema if self.config_entry.data.get(IP_ADDRESS) else None
-                ),
+                data_schema=data_schema,
             )
 
         return self.async_create_entry(title="", data=user_input)

@@ -1,6 +1,7 @@
 # Home Assistant Oncharger EV integration
 
-The Oncharger integration pulls data from either local network or Oncharger cloud.
+The integration connects directly to your Oncharger over the local network.
+Enter the charger’s IP address and the credentials from its System tab.
 
 Tested with:
 * [32A one-phase Wi-Fi charger](https://oncharger.com.ua/ua/p1422951216-oncharger-gbt-32a.html)

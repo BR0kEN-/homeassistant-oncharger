@@ -5,14 +5,10 @@ from homeassistant.const import CONF_IP_ADDRESS
 
 DOMAIN = "oncharger"
 HTTP_TIMEOUT = 5
-CLOUD_UPDATE_INTERVAL = 30
 LOCAL_UPDATE_INTERVAL = 5
-URL_BASE = "https://my.oncharger.com"
 
 ATTR_ENTITY = "entity"
 
-CLOUD = "cloud"
-CONNECTION_TYPE = "connection_type"
 DEVICE_NAME = "device_name"
 DEVICE_TYPE = "device_type"
 IP_ADDRESS = CONF_IP_ADDRESS

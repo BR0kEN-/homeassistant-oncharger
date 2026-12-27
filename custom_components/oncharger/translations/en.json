@@ -3,12 +3,10 @@
     "step": {
       "user": {
         "data": {
-          "connection_type": "Select connection type",
           "device_type": "Select charger type",
           "device_name": "Name for the device in HA"
         },
         "data_description": {
-          "connection_type": "Local requires your Oncharger to be on your home Wi-Fi",
           "device_type": "Single phase or three phase device"
         }
       },
@@ -25,13 +23,6 @@
           "phase_max_load": "Should match the maximum load the breaker allows, like 32A or 25A"
         },
         "description": "Login and password are set on the System tab of the Oncharger device"
-      },
-      "cloud": {
-        "data": {
-          "username": "Username",
-          "password": "Password"
-        },
-        "description": "Login and password are set on the Service tab of the Oncharger device"
       }
     },
     "error": {
