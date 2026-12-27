@@ -1,4 +1,4 @@
-"""Optional read-only firmware checks for Oncharger."""
+"""Optional read-only firmware checks."""
 
 from __future__ import annotations
 
@@ -27,8 +27,8 @@ from .const import (
     FIRMWARE_PASSWORD,
     HTTP_TIMEOUT,
 )
-from .coordinator import OnchargerCoordinator
-from .entity import OnchargerEntity
+from .coordinator import OnChargerCoordinator
+from .entity import OnChargerEntity
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -56,41 +56,38 @@ async def async_setup_entry(
     if not entry.options.get(FIRMWARE_PASSWORD):
         return
 
-    coordinator: OnchargerCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: OnChargerCoordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
-        [OnchargerFirmwareUpdate(hass, coordinator, entry)], update_before_add=True
+        [OnChargerFirmwareUpdate(hass, coordinator, entry)], update_before_add=True
     )
 
 
-class OnchargerFirmwareUpdate(OnchargerEntity, UpdateEntity):
+class OnChargerFirmwareUpdate(OnChargerEntity, UpdateEntity):
     """Report firmware availability without offering installation."""
 
     def __init__(
-        self, hass: HomeAssistant, coordinator: OnchargerCoordinator, entry: ConfigEntry
+        self, hass: HomeAssistant, coordinator: OnChargerCoordinator, entry: ConfigEntry
     ) -> None:
         super().__init__(hass, coordinator, entry, FIRMWARE)
         # Cloud failures and the six-hour schedule are independent of local polling.
         self._checker = DataUpdateCoordinator[FirmwareCheck](
             hass,
             _LOGGER,
-            name="Oncharger firmware",
+            name="OnCharger firmware",
             update_interval=timedelta(hours=6),
             update_method=self._async_check_firmware,
         )
 
     async def async_added_to_hass(self) -> None:
-        """Subscribe to the firmware checker while this entity is loaded."""
         await super().async_added_to_hass()
         self.async_on_remove(
             self._checker.async_add_listener(self.async_write_ha_state)
         )
 
     async def async_update(self) -> None:
-        """Run a manual or initial firmware check."""
         await self._checker.async_refresh()
 
     async def _async_check_firmware(self) -> FirmwareCheck:
-        """Ask Oncharger whether this charger can upgrade from its current version."""
         installed = self.installed_version
         if not isinstance(installed, str) or not installed:
             raise UpdateFailed("Missing installed firmware version")
@@ -109,7 +106,10 @@ class OnchargerFirmwareUpdate(OnchargerEntity, UpdateEntity):
         }
         try:
             async with async_get_clientsession(self.hass).get(
-                url, headers=headers, allow_redirects=False, timeout=HTTP_TIMEOUT
+                url,
+                headers=headers,
+                allow_redirects=False,
+                timeout=aiohttp.ClientTimeout(total=HTTP_TIMEOUT),
             ) as response:
                 if response.status != 200:
                     raise UpdateFailed(
@@ -117,7 +117,7 @@ class OnchargerFirmwareUpdate(OnchargerEntity, UpdateEntity):
                     )
                 payload = await response.json(content_type=None)
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
-            raise UpdateFailed("Cannot read Oncharger firmware information") from err
+            raise UpdateFailed("Cannot read OnCharger firmware information") from err
 
         if not isinstance(payload, dict) or not isinstance(payload.get("status"), bool):
             raise UpdateFailed("Invalid firmware check response")
@@ -142,7 +142,6 @@ class OnchargerFirmwareUpdate(OnchargerEntity, UpdateEntity):
 
     @property
     def installed_version(self) -> str | None:
-        """Return the locally reported charger firmware."""
         return self.coordinator.data.get(CHARGER_FIRMWARE_KEY)
 
     @property

@@ -1,12 +1,8 @@
-"""Home Assistant component for accessing the Oncharger API.
-
-The sensor component creates multipe sensors regarding Oncharger status.
-"""
-
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import cast, Callable, Any
+from typing import Any, cast
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -18,11 +14,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     EntityCategory,
     UnitOfElectricCurrent,
-    UnitOfTemperature,
-    UnitOfEnergy,
-    UnitOfTime,
     UnitOfElectricPotential,
+    UnitOfEnergy,
     UnitOfPower,
+    UnitOfTemperature,
+    UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -33,33 +29,32 @@ from .const import (
     CHARGER_DEVICE_TEMPERATURE_KEY,
     CHARGER_SESSION_ELAPSED_KEY,
     CHARGER_SESSION_ENERGY_KEY,
-    CHARGER_STATE_KEY,
     CHARGER_STATE,
+    CHARGER_STATE_KEY,
     CHARGER_TOTAL_ENERGY_KEY,
     CHARGER_VOLTAGE_KEY,
-    ChargerState,
     DEVICE_TYPE,
     DOMAIN,
     THREE_PHASE,
+    ChargerState,
 )
-from .coordinator import OnchargerCoordinator
-from .entity import OnchargerEntity
+from .coordinator import OnChargerCoordinator
+from .entity import OnChargerEntity
 
 POWER_KEY = "power"
 TOTAL_POWER_KEY = "total_power"
 
 
-@dataclass
-class OnchargerSensorEntityDescription(SensorEntityDescription):
-    """Describes Oncharger sensor entity."""
-
-    normalize: Callable[[Any], Any] | None = None
+@dataclass(frozen=True, kw_only=True)
+class OnChargerSensorEntityDescription(SensorEntityDescription):
+    normalize: Callable[[Any], Any] = lambda value: value
 
 
-def phase_descriptions(index="") -> dict[str, SensorEntityDescription]:
-    """Generate entity descriptions for a given phase"""
+# Pylint misses the fields inherited through Home Assistant's dataclass metaclass.
+# pylint: disable=unexpected-keyword-arg
+def phase_descriptions(index: str = "") -> dict[str, OnChargerSensorEntityDescription]:
     return {
-        f"{CHARGER_CURRENT_KEY}{index}": OnchargerSensorEntityDescription(
+        f"{CHARGER_CURRENT_KEY}{index}": OnChargerSensorEntityDescription(
             key=f"{CHARGER_CURRENT_KEY}{index}",
             translation_key="current",
             device_class=SensorDeviceClass.CURRENT,
@@ -68,7 +63,7 @@ def phase_descriptions(index="") -> dict[str, SensorEntityDescription]:
             suggested_display_precision=2,
             normalize=lambda value: round(value / 1000, 2),
         ),
-        f"{CHARGER_VOLTAGE_KEY}{index}": OnchargerSensorEntityDescription(
+        f"{CHARGER_VOLTAGE_KEY}{index}": OnChargerSensorEntityDescription(
             key=f"{CHARGER_VOLTAGE_KEY}{index}",
             translation_key="voltage",
             device_class=SensorDeviceClass.VOLTAGE,
@@ -80,9 +75,8 @@ def phase_descriptions(index="") -> dict[str, SensorEntityDescription]:
     }
 
 
-def phase_power_description(index="") -> SensorEntityDescription:
-    """Generate power entity descriptions for a given phase"""
-    return OnchargerSensorEntityDescription(
+def phase_power_description(index: str = "") -> SensorEntityDescription:
+    return OnChargerSensorEntityDescription(
         key=f"{POWER_KEY}{index}",
         translation_key=POWER_KEY,
         icon="mdi:ev-plug-type2",
@@ -93,7 +87,7 @@ def phase_power_description(index="") -> SensorEntityDescription:
     )
 
 
-SESSION_ENERGY_DESCRIPTION = OnchargerSensorEntityDescription(
+SESSION_ENERGY_DESCRIPTION = OnChargerSensorEntityDescription(
     key=CHARGER_SESSION_ENERGY_KEY,
     translation_key="session_energy",
     device_class=SensorDeviceClass.ENERGY,
@@ -103,7 +97,7 @@ SESSION_ENERGY_DESCRIPTION = OnchargerSensorEntityDescription(
     normalize=lambda value: round(value / (36 * 100000), 2),
 )
 
-TOTAL_ENERGY_DESCRIPTION = OnchargerSensorEntityDescription(
+TOTAL_ENERGY_DESCRIPTION = OnChargerSensorEntityDescription(
     key=CHARGER_TOTAL_ENERGY_KEY,
     translation_key="total_energy",
     device_class=SensorDeviceClass.ENERGY,
@@ -113,7 +107,7 @@ TOTAL_ENERGY_DESCRIPTION = OnchargerSensorEntityDescription(
     normalize=lambda value: round(value / 1000, 2),
 )
 
-TOTAL_POWER_DESCRIPTION = OnchargerSensorEntityDescription(
+TOTAL_POWER_DESCRIPTION = OnChargerSensorEntityDescription(
     key=TOTAL_POWER_KEY,
     translation_key=TOTAL_POWER_KEY,
     icon="mdi:ev-plug-type2",
@@ -123,9 +117,9 @@ TOTAL_POWER_DESCRIPTION = OnchargerSensorEntityDescription(
     suggested_display_precision=0,
 )
 
-def _safety_counter(key: str, translation_key: str) -> OnchargerSensorEntityDescription:
-    """Describe a safety error count reported by the charger."""
-    return OnchargerSensorEntityDescription(
+
+def _safety_counter(key: str, translation_key: str) -> OnChargerSensorEntityDescription:
+    return OnChargerSensorEntityDescription(
         key=key,
         translation_key=translation_key,
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -135,19 +129,19 @@ def _safety_counter(key: str, translation_key: str) -> OnchargerSensorEntityDesc
     )
 
 
-ENTITY_DESCRIPTIONS: dict[str, OnchargerSensorEntityDescription] = {
+ENTITY_DESCRIPTIONS: dict[str, OnChargerSensorEntityDescription] = {
     "gfcic": _safety_counter("gfcic", "safety_rcd_errors"),
     "nogndc": _safety_counter("nogndc", "safety_grounding_errors"),
     "stuckc": _safety_counter("stuckc", "safety_stuck_contactor_errors"),
     "voltCnt": _safety_counter("voltCnt", "safety_voltage_errors"),
-    CHARGER_STATE_KEY: OnchargerSensorEntityDescription(
+    CHARGER_STATE_KEY: OnChargerSensorEntityDescription(
         key=CHARGER_STATE_KEY,
         translation_key="state",
         icon="mdi:ev-station",
         normalize=lambda value: CHARGER_STATE.get(value, ChargerState.ERROR),
     ),
     CHARGER_SESSION_ENERGY_KEY: SESSION_ENERGY_DESCRIPTION,
-    CHARGER_DEVICE_TEMPERATURE_KEY: OnchargerSensorEntityDescription(
+    CHARGER_DEVICE_TEMPERATURE_KEY: OnChargerSensorEntityDescription(
         key=CHARGER_DEVICE_TEMPERATURE_KEY,
         translation_key="device_temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
@@ -156,56 +150,55 @@ ENTITY_DESCRIPTIONS: dict[str, OnchargerSensorEntityDescription] = {
         suggested_display_precision=2,
         normalize=lambda value: round(value / 10, 2),
     ),
-    CHARGER_SESSION_ELAPSED_KEY: OnchargerSensorEntityDescription(
+    CHARGER_SESSION_ELAPSED_KEY: OnChargerSensorEntityDescription(
         key=CHARGER_SESSION_ELAPSED_KEY,
         translation_key="session_elapsed",
         device_class=SensorDeviceClass.DURATION,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTime.SECONDS,
-        normalize=lambda value: value,
     ),
 }
 
-ENTITY_DESCRIPTIONS_1P: dict[str, OnchargerSensorEntityDescription] = {
+ENTITY_DESCRIPTIONS_1P: dict[str, OnChargerSensorEntityDescription] = {
     **phase_descriptions(""),
 }
 
-ENTITY_DESCRIPTIONS_3P: dict[str, OnchargerSensorEntityDescription] = {
+ENTITY_DESCRIPTIONS_3P: dict[str, OnChargerSensorEntityDescription] = {
     **phase_descriptions("1"),
     **phase_descriptions("2"),
     **phase_descriptions("3"),
 }
 
 
+# pylint: enable=unexpected-keyword-arg
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
-    """Create Oncharger sensor entities in HASS."""
-    coordinator: OnchargerCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: OnChargerCoordinator = hass.data[DOMAIN][entry.entry_id]
 
     async_add_entities(
         [
-            OnchargerSensor(hass, coordinator, entry, description)
+            OnChargerSensor(hass, coordinator, entry, description)
             for ent in coordinator.data
             if (description := ENTITY_DESCRIPTIONS.get(ent))
         ]
     )
 
     async_add_entities(
-        [OnchargerTotalEnergySensor(hass, coordinator, entry, TOTAL_ENERGY_DESCRIPTION)]
+        [OnChargerTotalEnergySensor(hass, coordinator, entry, TOTAL_ENERGY_DESCRIPTION)]
     )
 
     if entry.data.get(DEVICE_TYPE, None) == THREE_PHASE:
         async_add_entities(
             [
-                OnchargerSensor(hass, coordinator, entry, description)
+                OnChargerSensor(hass, coordinator, entry, description)
                 for ent in coordinator.data
                 if (description := ENTITY_DESCRIPTIONS_3P.get(ent))
             ]
         )
         async_add_entities(
             [
-                OnchargerPowerSensor(
+                OnChargerPowerSensor(
                     hass, coordinator, entry, phase_power_description(phase)
                 )
                 for phase in ["1", "2", "3"]
@@ -213,7 +206,7 @@ async def async_setup_entry(
         )
         async_add_entities(
             [
-                OnchargerTotalPowerSensor(
+                OnChargerTotalPowerSensor(
                     hass, coordinator, entry, TOTAL_POWER_DESCRIPTION
                 )
             ]
@@ -221,55 +214,46 @@ async def async_setup_entry(
     else:
         async_add_entities(
             [
-                OnchargerSensor(hass, coordinator, entry, description)
+                OnChargerSensor(hass, coordinator, entry, description)
                 for ent in coordinator.data
                 if (description := ENTITY_DESCRIPTIONS_1P.get(ent))
             ]
         )
         async_add_entities(
             [
-                OnchargerPowerSensor(
+                OnChargerPowerSensor(
                     hass, coordinator, entry, phase_power_description("")
                 )
             ]
         )
 
 
-class OnchargerSensor(OnchargerEntity, SensorEntity):
-    """Representation of the Oncharger sensor."""
-
-    entity_description: OnchargerSensorEntityDescription
+class OnChargerSensor(OnChargerEntity, SensorEntity):
+    entity_description: OnChargerSensorEntityDescription
 
     @property
     def native_value(self) -> StateType:
-        """Return the state of the sensor."""
         value = self.coordinator.data.get(self.entity_description.key)
         if value is None:
             return None
         return cast(StateType, self.entity_description.normalize(value))
 
 
-class OnchargerTotalEnergySensor(OnchargerSensor):
-    """Representation of the Oncharger total energy sensor."""
-
+class OnChargerTotalEnergySensor(OnChargerSensor):
     @property
     def native_value(self) -> StateType:
-        """Return the state of the sensor."""
         value = self.entity_description.normalize(
             self.coordinator.data[self.entity_description.key]
         )
         session_energy = SESSION_ENERGY_DESCRIPTION.normalize(
             self.coordinator.data[SESSION_ENERGY_DESCRIPTION.key]
         )
-        return cast(StateType, value) + cast(StateType, session_energy)
+        return cast(float, value) + cast(float, session_energy)
 
 
-class OnchargerPowerSensor(OnchargerSensor):
-    """Representation of the Oncharger power sensor."""
-
+class OnChargerPowerSensor(OnChargerSensor):
     @property
     def native_value(self) -> StateType:
-        """Return the state of the sensor."""
         key = self.entity_description.key
         suffix = f"{key[-1]}" if key[-1] in ["1", "2", "3"] else ""
         value = round(
@@ -283,12 +267,9 @@ class OnchargerPowerSensor(OnchargerSensor):
         return cast(StateType, value)
 
 
-class OnchargerTotalPowerSensor(OnchargerSensor):
-    """Representation of the Oncharger total power sensor."""
-
+class OnChargerTotalPowerSensor(OnChargerSensor):
     @property
     def native_value(self) -> StateType:
-        """Return the state of the sensor."""
         value = round(
             (
                 self.coordinator.data[f"{CHARGER_CURRENT_KEY}1"]

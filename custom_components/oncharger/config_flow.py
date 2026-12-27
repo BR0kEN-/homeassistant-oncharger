@@ -1,26 +1,16 @@
-"""Config flow for Oncharger integration."""
-
 from __future__ import annotations
 
 import logging
 from typing import Any
 
-import voluptuous as vol
-
-from homeassistant import config_entries
-from homeassistant.data_entry_flow import AbortFlow
-from homeassistant.components.sensor import SensorDeviceClass
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.const import (
-    ATTR_DEVICE_CLASS,
-    ATTR_DOMAIN,
-    Platform,
-)
-from homeassistant.helpers.selector import selector
 import homeassistant.helpers.config_validation as cv
+import probatio
+from homeassistant import config_entries
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.data_entry_flow import AbortFlow
+from homeassistant.helpers.selector import selector
 
 from .const import (
-    ATTR_ENTITY,
     CHARGER_NAME_KEY,
     DEVICE_NAME,
     DEVICE_TYPE,
@@ -33,48 +23,40 @@ from .const import (
     THREE_PHASE,
     USERNAME,
 )
-from .oncharger import InvalidAuth, Oncharger
-from .coordinator import OnchargerCoordinator
+from .coordinator import OnChargerCoordinator
+from .oncharger import InvalidAuth, OnCharger
 
 _LOGGER = logging.getLogger(__name__)
 
-USER_SCHEMA = vol.Schema(
+USER_SCHEMA = probatio.Schema(
     {
-        vol.Required(DEVICE_TYPE, default=SINGLE_PHASE): vol.In(
+        probatio.Required(DEVICE_TYPE, default=SINGLE_PHASE): probatio.In(
             (SINGLE_PHASE, THREE_PHASE)
         ),
-        vol.Required(DEVICE_NAME, default=DOMAIN.capitalize()): cv.string,
+        probatio.Required(DEVICE_NAME, default=DOMAIN.capitalize()): cv.string,
     }
 )
-LOCAL_SCHEMA = vol.Schema(
+LOCAL_SCHEMA = probatio.Schema(
     {
-        vol.Required(IP_ADDRESS): vol.All(cv.string, vol.Length(min=1)),
-        vol.Required(USERNAME): cv.string,
-        vol.Required(PASSWORD): cv.string,
+        probatio.Required(IP_ADDRESS): probatio.All(cv.string, probatio.Length(min=1)),
+        probatio.Required(USERNAME): cv.string,
+        probatio.Required(PASSWORD): cv.string,
     }
 )
 
 
 async def validate_input(hass: HomeAssistant, data: dict) -> dict[str, Any]:
-    """Validate the user input allows us to connect.
-
-    Data has the keys from DATA_SCHEMA with values provided by the user.
-    """
-
-    oncharger = Oncharger(data)
-    coordinator = OnchargerCoordinator(oncharger, hass)
+    oncharger = OnCharger(data)
+    coordinator = OnChargerCoordinator(oncharger, hass)
     coordinator_data = await coordinator.async_validate_input()
 
     return {"title": data[DEVICE_NAME], "unique_id": coordinator_data[CHARGER_NAME_KEY]}
 
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Handle a config flow for Oncharger."""
-
     VERSION = 1
 
     def __init__(self) -> None:
-        """Start the Oncharger config flow."""
         self._device_name = None
         self._device_type = None
 
@@ -83,11 +65,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def async_get_options_flow(
         config_entry: config_entries.ConfigEntry,
     ) -> config_entries.OptionsFlow:
-        """Configure optional firmware checks for an existing charger."""
         return OptionsFlowHandler()
 
     async def async_step_user(self, user_input=None):
-        """Handle the initial step."""
         if user_input is None:
             return self.async_show_form(
                 step_id="user", data_schema=USER_SCHEMA, errors={}
@@ -99,7 +79,6 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return await self.async_step_local()
 
     async def async_step_local(self, user_input=None):
-        """Set up local device details."""
         if user_input is None:
             return self.async_show_form(step_id=LOCAL, data_schema=LOCAL_SCHEMA)
 
@@ -115,7 +94,8 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             self._abort_if_unique_id_configured()
 
             return self.async_create_entry(
-                title=info["title"], data=user_input,
+                title=info["title"],
+                data=user_input,
             )
         except ConnectionError:
             errors["base"] = "cannot_connect"
@@ -123,8 +103,8 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors["base"] = "invalid_auth"
         except AbortFlow as abort_flow_error:
             errors["base"] = abort_flow_error.reason
-        except Exception as exception_error:  # pylint: disable=broad-except
-            _LOGGER.exception(f"Unexpected exception {exception_error}")
+        except Exception:  # pylint: disable=broad-exception-caught
+            _LOGGER.exception("Unexpected error connecting to OnCharger")
             errors["base"] = "unknown"
 
         data_schema = self.add_suggested_values_to_schema(LOCAL_SCHEMA, user_input)
@@ -145,9 +125,9 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
         return self.async_show_form(
             step_id="init",
-            data_schema=vol.Schema(
+            data_schema=probatio.Schema(
                 {
-                    vol.Optional(FIRMWARE_PASSWORD): selector(
+                    probatio.Optional(FIRMWARE_PASSWORD): selector(
                         {"text": {"type": "password"}}
                     )
                 }

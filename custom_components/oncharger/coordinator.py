@@ -1,27 +1,25 @@
-"""DataUpdateCoordinator for the Oncharger integration."""
-
 from __future__ import annotations
 
-from datetime import timedelta
 import logging
-from typing import Any, Literal
+from datetime import timedelta
+from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .oncharger import Oncharger
 from .const import (
     CHARGER_CURRENT_KEY,
     CHARGER_VOLTAGE_KEY,
     DOMAIN,
     LOCAL_UPDATE_INTERVAL,
 )
+from .oncharger import OnCharger
 
 _LOGGER = logging.getLogger(__name__)
 
 
-class OnchargerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
-    def __init__(self, oncharger: Oncharger, hass: HomeAssistant) -> None:
+class OnChargerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
+    def __init__(self, oncharger: OnCharger, hass: HomeAssistant) -> None:
         self._oncharger = oncharger
 
         super().__init__(
@@ -31,16 +29,10 @@ class OnchargerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             update_interval=timedelta(seconds=LOCAL_UPDATE_INTERVAL),
         )
 
-    def _validate(self) -> None:
-        """Validate using Oncharger API."""
-        return self._oncharger.get_config()
-
-    async def async_validate_input(self) -> None:
-        """Get new sensor data for Oncharger component."""
-        return await self.hass.async_add_executor_job(self._validate)
+    async def async_validate_input(self) -> dict[str, Any]:
+        return await self.hass.async_add_executor_job(self._oncharger.get_config)
 
     def _get_data(self) -> dict[str, Any]:
-        """Get new sensor data for Oncharger component."""
         try:
             data = self._oncharger.get_config() | self._oncharger.get_status()
 

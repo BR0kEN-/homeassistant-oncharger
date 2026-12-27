@@ -16,7 +16,7 @@
           "username": "Username",
           "password": "Password"
         },
-        "description": "Login and password are set on the System tab of the Oncharger device"
+        "description": "Login and password are set on the System tab of the OnCharger device"
       }
     },
     "error": {
