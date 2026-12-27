@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
+    CHARGER_LOCK_KEY,
     CHARGER_LOCKED_UNLOCKED_KEY,
     DOMAIN,
 )
@@ -19,7 +20,7 @@ from .entity import OnchargerEntity
 ENTITY_DESCRIPTIONS: dict[str, LockEntityDescription] = {
     CHARGER_LOCKED_UNLOCKED_KEY: LockEntityDescription(
         key=CHARGER_LOCKED_UNLOCKED_KEY,
-        translation_key="lock",
+        translation_key=CHARGER_LOCK_KEY,
     ),
 }
 
@@ -40,17 +41,12 @@ async def async_setup_entry(
 
 
 class OnchargerLock(OnchargerEntity, LockEntity):
-    """Representation of a Oncharger lock."""
-
     @property
     def is_locked(self) -> bool:
-        """Return the status of the lock."""
         return self.coordinator.data[CHARGER_LOCKED_UNLOCKED_KEY]  # type: ignore[no-any-return]
 
     async def async_lock(self) -> None:
-        """Lock charger."""
-        await self.coordinator.async_set_lock_unlock(True)
+        await self.coordinator.async_set_param(CHARGER_LOCK_KEY, "true")
 
     async def async_unlock(self) -> None:
-        """Unlock charger."""
-        await self.coordinator.async_set_lock_unlock(False)
+        await self.coordinator.async_set_param(CHARGER_LOCK_KEY, "false")
