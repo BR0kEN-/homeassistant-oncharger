@@ -1,6 +1,6 @@
 """Home Assistant component for accessing the Oncharger API.
 
-The number component allows control of charging current.
+The number component controls charging current and minimum voltage.
 """
 
 from __future__ import annotations
@@ -14,13 +14,15 @@ from homeassistant.components.number import (
     NumberDeviceClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import UnitOfElectricCurrent
+from homeassistant.const import UnitOfElectricCurrent, UnitOfElectricPotential
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
     CHARGER_MAX_AVAILABLE_POWER_KEY,
     CHARGER_MAX_CHARGING_CURRENT_KEY,
+    CHARGER_MIN_VOLTAGE_KEY,
     DOMAIN,
 )
 from .coordinator import OnchargerCoordinator
@@ -33,6 +35,16 @@ ENTITY_DESCRIPTIONS: dict[str, NumberEntityDescription] = {
         device_class=NumberDeviceClass.CURRENT,
         native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
         native_min_value=6,
+        mode=NumberMode.BOX,
+    ),
+    CHARGER_MIN_VOLTAGE_KEY: NumberEntityDescription(
+        key=CHARGER_MIN_VOLTAGE_KEY,
+        translation_key="minimum_voltage",
+        device_class=NumberDeviceClass.VOLTAGE,
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        native_min_value=160,
+        native_max_value=200,
+        native_step=1,
         mode=NumberMode.BOX,
     ),
 }
@@ -60,16 +72,29 @@ class OnchargerNumber(OnchargerEntity, NumberEntity):
 
     @property
     def native_max_value(self) -> float:
-        """Return the maximum available current."""
-        return cast(float, self.coordinator.data[CHARGER_MAX_AVAILABLE_POWER_KEY])
+        """Use the device limit for current and the description for voltage."""
+        if self.entity_description.key == CHARGER_MAX_CHARGING_CURRENT_KEY:
+            return cast(float, self.coordinator.data[CHARGER_MAX_AVAILABLE_POWER_KEY])
+        return super().native_max_value
 
     @property
     def native_value(self) -> float | None:
-        """Return the value of the entity."""
+        """Return the value reported by the charger."""
         return cast(
-            float | None, self.coordinator.data[CHARGER_MAX_CHARGING_CURRENT_KEY]
+            float | None, self.coordinator.data.get(self.entity_description.key)
         )
 
     async def async_set_native_value(self, value: float) -> None:
-        """Set the value of the entity."""
+        """Write the requested charger setting."""
+        if self.entity_description.key == CHARGER_MIN_VOLTAGE_KEY:
+            if not (
+                self.native_min_value <= value <= self.native_max_value
+                and float(value).is_integer()
+            ):
+                raise ServiceValidationError(
+                    "Minimum voltage must be a whole number from 160 to 200 V"
+                )
+            await self.coordinator.async_set_min_voltage(int(value))
+            return
+
         await self.coordinator.async_set_charging_current(value)
