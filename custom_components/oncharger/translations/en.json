@@ -58,6 +58,18 @@
       }
     },
     "sensor": {
+      "safety_rcd_errors": {
+        "name": "Safety: RCD errors"
+      },
+      "safety_grounding_errors": {
+        "name": "Safety: Grounding errors"
+      },
+      "safety_stuck_contactor_errors": {
+        "name": "Safety: Stuck power contactor errors"
+      },
+      "safety_voltage_errors": {
+        "name": "Safety: Voltage errors"
+      },
       "state": {
         "name": "State"
       },

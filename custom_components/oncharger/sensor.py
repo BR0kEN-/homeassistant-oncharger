@@ -16,6 +16,7 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
+    EntityCategory,
     UnitOfElectricCurrent,
     UnitOfTemperature,
     UnitOfEnergy,
@@ -122,7 +123,23 @@ TOTAL_POWER_DESCRIPTION = OnchargerSensorEntityDescription(
     suggested_display_precision=0,
 )
 
+def _safety_counter(key: str, translation_key: str) -> OnchargerSensorEntityDescription:
+    """Describe a safety error count reported by the charger."""
+    return OnchargerSensorEntityDescription(
+        key=key,
+        translation_key=translation_key,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        icon="mdi:shield-alert-outline",
+        normalize=int,
+    )
+
+
 ENTITY_DESCRIPTIONS: dict[str, OnchargerSensorEntityDescription] = {
+    "gfcic": _safety_counter("gfcic", "safety_rcd_errors"),
+    "nogndc": _safety_counter("nogndc", "safety_grounding_errors"),
+    "stuckc": _safety_counter("stuckc", "safety_stuck_contactor_errors"),
+    "voltCnt": _safety_counter("voltCnt", "safety_voltage_errors"),
     CHARGER_STATE_KEY: OnchargerSensorEntityDescription(
         key=CHARGER_STATE_KEY,
         translation_key="state",
@@ -226,7 +243,9 @@ class OnchargerSensor(OnchargerEntity, SensorEntity):
     @property
     def native_value(self) -> StateType:
         """Return the state of the sensor."""
-        value = self.coordinator.data[self.entity_description.key]
+        value = self.coordinator.data.get(self.entity_description.key)
+        if value is None:
+            return None
         return cast(StateType, self.entity_description.normalize(value))
 
 
