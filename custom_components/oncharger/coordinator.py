@@ -86,6 +86,13 @@ class OnchargerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self.hass.async_add_executor_job(self._set_lock_unlock, lock)
         await self.async_request_refresh()
 
+    async def async_set_dynamic_load(self, enabled: bool) -> None:
+        """Write Dynamic Load and refresh the charger's reported configuration."""
+        await self.hass.async_add_executor_job(
+            self._oncharger.set_dynamic_load, enabled
+        )
+        await self.async_request_refresh()
+
     def _set_boost_config(self, *args) -> None:
         """Set Oncharger boost config."""
         self._oncharger.set_boost_config(*args)
