@@ -99,7 +99,7 @@ class OnchargerNumber(OnchargerEntity, NumberEntity):
         """Write the requested charger setting."""
         key = self.entity_description.key
         if key == CHARGER_MAX_CHARGING_CURRENT_KEY:
-            await self.coordinator.async_set_charging_current(value)
+            await self.coordinator.async_set_param(key, value)
             return
 
         if not (
@@ -126,4 +126,4 @@ class OnchargerNumber(OnchargerEntity, NumberEntity):
             )
 
         if key in (CHARGER_MAX_VOLTAGE_KEY, CHARGER_MIN_VOLTAGE_KEY):
-            await self.coordinator.async_set_voltage(int(value), key)
+            await self.coordinator.async_set_param(key, int(value))

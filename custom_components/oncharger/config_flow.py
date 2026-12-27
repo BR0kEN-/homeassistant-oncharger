@@ -28,9 +28,6 @@ from .const import (
     IP_ADDRESS,
     LOCAL,
     PASSWORD,
-    PHASE_CURRENT_ENTITY,
-    PHASE_MAX_LOAD_MIN,
-    PHASE_MAX_LOAD,
     SINGLE_PHASE,
     THREE_PHASE,
     USERNAME,
@@ -40,19 +37,6 @@ from .coordinator import OnchargerCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
-BOOST_FIELDS = {
-    vol.Optional(PHASE_CURRENT_ENTITY): selector(
-        {
-            ATTR_ENTITY: {
-                ATTR_DEVICE_CLASS: SensorDeviceClass.CURRENT,
-                ATTR_DOMAIN: Platform.SENSOR,
-            }
-        }
-    ),
-    vol.Optional(PHASE_MAX_LOAD, default=16): vol.All(
-        vol.Coerce(int), vol.Range(min=PHASE_MAX_LOAD_MIN)
-    ),
-}
 USER_SCHEMA = vol.Schema(
     {
         vol.Required(DEVICE_TYPE, default=SINGLE_PHASE): vol.In(
@@ -66,10 +50,8 @@ LOCAL_SCHEMA = vol.Schema(
         vol.Required(IP_ADDRESS): vol.All(cv.string, vol.Length(min=1)),
         vol.Required(USERNAME): cv.string,
         vol.Required(PASSWORD): cv.string,
-        **BOOST_FIELDS,
     }
 )
-OPTIONS_SCHEMA = vol.Schema(BOOST_FIELDS)
 
 
 async def validate_input(hass: HomeAssistant, data: dict) -> dict[str, Any]:
@@ -95,14 +77,6 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._device_name = None
         self._device_type = None
 
-    @staticmethod
-    @callback
-    def async_get_options_flow(
-        config_entry: config_entries.ConfigEntry,
-    ) -> config_entries.OptionsFlow:
-        """Create the options flow."""
-        return OptionsFlowHandler()
-
     async def async_step_user(self, user_input=None):
         """Handle the initial step."""
         if user_input is None:
@@ -127,13 +101,12 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         try:
             info = await validate_input(self.hass, user_input)
-            options = dict((str(d), user_input.pop(d, None)) for d in BOOST_FIELDS)
 
             await self.async_set_unique_id(f"{info['unique_id']}-{LOCAL}")
             self._abort_if_unique_id_configured()
 
             return self.async_create_entry(
-                title=info["title"], data=user_input, options=options
+                title=info["title"], data=user_input,
             )
         except ConnectionError:
             errors["base"] = "cannot_connect"
@@ -149,23 +122,3 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id=LOCAL, data_schema=data_schema, errors=errors
         )
-
-
-class OptionsFlowHandler(config_entries.OptionsFlow):
-    """Handle options flow for Oncharger."""
-
-    async def async_step_init(
-        self, user_input: dict[str, Any] | None = None
-    ) -> config_entries.FlowResult:
-        """Manage the options."""
-        data_schema = self.add_suggested_values_to_schema(
-            OPTIONS_SCHEMA, self.config_entry.options
-        )
-
-        if user_input is None:
-            return self.async_show_form(
-                step_id="init",
-                data_schema=data_schema,
-            )
-
-        return self.async_create_entry(title="", data=user_input)

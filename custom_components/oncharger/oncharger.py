@@ -10,70 +10,27 @@ from typing import Any, Literal
 from urllib.parse import urlparse
 import requests
 
-from .const import (
-    CHARGER_MAX_CHARGING_CURRENT_KEY,
-    CHARGER_DYNAMIC_LOAD_KEY,
-    CHARGER_MAX_VOLTAGE_KEY,
-    CHARGER_MIN_VOLTAGE_KEY,
-    HTTP_TIMEOUT,
-    IP_ADDRESS,
-    PASSWORD,
-    USERNAME,
-)
+from .const import HTTP_TIMEOUT, IP_ADDRESS, PASSWORD, USERNAME
 
 _LOGGER = logging.getLogger(__name__)
 
 
 class Oncharger:
-    """Oncharger instance."""
-
     def __init__(self, data: dict[str, Any]) -> None:
-        """Init oncharger."""
         self._api_url = urlparse(f"http://{data[IP_ADDRESS]}")
         self._username = data[USERNAME]
         self._password = data[PASSWORD]
 
     def get_config(self) -> dict[str, Any]:
-        """Get config data for Oncharger component."""
         return self._get_request(path="config")
 
     def get_status(self) -> dict[str, Any]:
-        """Get status data for Oncharger component."""
         return self._get_request(path="status")
 
-    def set_max_charging_current(self, charging_current: float) -> None:
-        """Set Oncharger max charging current."""
+    def set_param(self, param: str, value: str | float) -> None:
         self._get_request(
             path="api",
-            query=f"param={CHARGER_MAX_CHARGING_CURRENT_KEY}&value={charging_current}",
-        )
-
-    def set_lock_unlock(self, lock: bool) -> None:
-        """Set Oncharger lock/unlock."""
-        self._get_request(
-            path="api",
-            query=f"param=lock&value={str(lock).lower()}",
-        )
-
-    def set_voltage(self, voltage: int, boundary: Literal["minVolt", "maxVolt"]) -> None:
-        """Set the maximum charging voltage in volts."""
-        self._get_request(
-            path="api", query=f"param={boundary}&value={voltage}",
-        )
-
-    def set_dynamic_load(self, enabled: bool) -> None:
-        """Set the charger's Dynamic Load flag."""
-        self._get_request(
-            path="api", query=f"param={CHARGER_DYNAMIC_LOAD_KEY}&value={int(enabled)}"
-        )
-
-    def set_boost_config(
-        self, conn: int, amp: int, is_total_limit: int, ip: str
-    ) -> None:
-        """Set Oncharger boost config."""
-        self._get_request(
-            path="save-pm",
-            query=f"conn={conn}&amp={amp}&isTotalLimit={is_total_limit}&ip={ip}",
+            query=f"param={param}&value={value}",
         )
 
     def _get_request(self, path: str, query: str | None = None) -> dict[str, Any]:
