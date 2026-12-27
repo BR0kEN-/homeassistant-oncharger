@@ -93,6 +93,9 @@
     "switch": {
       "boost": {
         "name": "Boost"
+      },
+      "dynamic_load": {
+        "name": "Dynamic Load"
       }
     }
   }

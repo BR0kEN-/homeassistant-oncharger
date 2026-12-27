@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 import requests
 
 from .const import (
+    CHARGER_DYNAMIC_LOAD_KEY,
     HTTP_TIMEOUT,
     IP_ADDRESS,
     PASSWORD,
@@ -51,6 +52,12 @@ class Oncharger:
             query=f"param=lock&value={str(lock).lower()}",
         )
 
+    def set_dynamic_load(self, enabled: bool) -> None:
+        """Set the charger's Dynamic Load flag."""
+        self._get_request(
+            path="api", query=f"param={CHARGER_DYNAMIC_LOAD_KEY}&value={int(enabled)}"
+        )
+
     def set_boost_config(
         self, conn: int, amp: int, is_total_limit: int, ip: str
     ) -> None:
@@ -62,14 +69,14 @@ class Oncharger:
 
     def _get_request(self, path: str, query: str | None = None) -> dict[str, Any]:
         """Make GET request to the Oncharger API."""
-        url = self._api_url._replace(path="/".join([self._api_url.path, path]))
-        if query:
-            url = url._replace(query="&".join([self._api_url.query, query]))
-
+        url = self._api_url._replace(path=f"/{path}", query=query or "")
         _LOGGER.debug(f"Oncharger request: GET {url.geturl()}")
         try:
-            url = url._replace(query="&".join([url.query, f"login={self._username}&pass={self._password}"]))
-            r = requests.get(url.geturl(), timeout=HTTP_TIMEOUT)
+            r = requests.get(
+                url.geturl(),
+                params={"login": self._username, "pass": self._password},
+                timeout=HTTP_TIMEOUT,
+            )
             r.raise_for_status()
             _LOGGER.debug(f"Oncharger status: {r.status_code}")
             _LOGGER.debug(f"Oncharger response: {r.text}")

@@ -1,10 +1,11 @@
 """Home Assistant component for accessing the Oncharger API.
 
-The switch component creates a switch entity."""
+The switch platform exposes Boost and Dynamic Load."""
 
 from __future__ import annotations
 import logging
 import math
+from typing import Any
 
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.config_entries import ConfigEntry
@@ -21,6 +22,7 @@ from homeassistant.util.unit_conversion import ElectricCurrentConverter
 from .const import (
     CHARGER_BOOST_NATIVE_KEY,
     CHARGER_BOOST_TYPE_KEY,
+    CHARGER_DYNAMIC_LOAD_KEY,
     CHARGER_MAX_CHARGING_CURRENT_KEY,
     DOMAIN,
     PHASE_CURRENT_ENTITY,
@@ -30,11 +32,14 @@ from .const import (
 from .coordinator import OnchargerCoordinator
 from .entity import OnchargerEntity
 
-ENTITY_DESCRIPTIONS: dict[str, SwitchEntityDescription] = {
-    CHARGER_BOOST_TYPE_KEY: SwitchEntityDescription(
-        key=CHARGER_BOOST_TYPE_KEY, translation_key="boost", icon="mdi:auto-mode"
-    ),
-}
+BOOST_DESCRIPTION = SwitchEntityDescription(
+    key=CHARGER_BOOST_TYPE_KEY, translation_key="boost", icon="mdi:auto-mode"
+)
+DYNAMIC_LOAD_DESCRIPTION = SwitchEntityDescription(
+    key=CHARGER_DYNAMIC_LOAD_KEY,
+    translation_key="dynamic_load",
+    icon="mdi:current-ac",
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -45,13 +50,34 @@ async def async_setup_entry(
     """Create Oncharger switch entities in HASS."""
     coordinator: OnchargerCoordinator = hass.data[DOMAIN][entry.entry_id]
 
-    async_add_entities(
-        [
-            OnchargerSwitch(hass, coordinator, entry, description)
-            for ent in coordinator.data
-            if (description := ENTITY_DESCRIPTIONS.get(ent))
-        ]
-    )
+    entities: list[SwitchEntity] = []
+    if CHARGER_BOOST_TYPE_KEY in coordinator.data:
+        entities.append(OnchargerSwitch(hass, coordinator, entry, BOOST_DESCRIPTION))
+    if CHARGER_DYNAMIC_LOAD_KEY in coordinator.data:
+        entities.append(
+            OnchargerDynamicLoadSwitch(
+                hass, coordinator, entry, DYNAMIC_LOAD_DESCRIPTION
+            )
+        )
+    async_add_entities(entities)
+
+
+class OnchargerDynamicLoadSwitch(OnchargerEntity, SwitchEntity):
+    """Control the charger's own Dynamic Load setting independently of Boost."""
+
+    @property
+    def is_on(self) -> bool | None:
+        """Read the numeric flag returned by /config."""
+        value = self.coordinator.data.get(CHARGER_DYNAMIC_LOAD_KEY)
+        return bool(value) if value in (0, 1) else None
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Enable Dynamic Load."""
+        await self.coordinator.async_set_dynamic_load(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Disable Dynamic Load."""
+        await self.coordinator.async_set_dynamic_load(False)
 
 
 class OnchargerSwitch(OnchargerEntity, SwitchEntity):
