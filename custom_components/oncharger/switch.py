@@ -23,7 +23,6 @@ from .const import (
     CHARGER_BOOST_TYPE_KEY,
     CHARGER_MAX_CHARGING_CURRENT_KEY,
     DOMAIN,
-    IP_ADDRESS,
     PHASE_CURRENT_ENTITY,
     PHASE_MAX_LOAD_MIN,
     PHASE_MAX_LOAD,
@@ -46,15 +45,13 @@ async def async_setup_entry(
     """Create Oncharger switch entities in HASS."""
     coordinator: OnchargerCoordinator = hass.data[DOMAIN][entry.entry_id]
 
-    # Support boost for local only
-    if entry.data.get(IP_ADDRESS):
-        async_add_entities(
-            [
-                OnchargerSwitch(hass, coordinator, entry, description)
-                for ent in coordinator.data
-                if (description := ENTITY_DESCRIPTIONS.get(ent))
-            ]
-        )
+    async_add_entities(
+        [
+            OnchargerSwitch(hass, coordinator, entry, description)
+            for ent in coordinator.data
+            if (description := ENTITY_DESCRIPTIONS.get(ent))
+        ]
+    )
 
 
 class OnchargerSwitch(OnchargerEntity, SwitchEntity):

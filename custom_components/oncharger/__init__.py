@@ -6,12 +6,16 @@ import logging
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    ConfigEntryError,
+    ConfigEntryNotReady,
+)
 from homeassistant.const import Platform
 
-from .oncharger import Oncharger
-from .coordinator import InvalidAuth, OnchargerCoordinator
-from .const import DOMAIN
+from .oncharger import InvalidAuth, Oncharger
+from .coordinator import OnchargerCoordinator
+from .const import DOMAIN, IP_ADDRESS
 
 PLATFORMS = [Platform.SENSOR, Platform.NUMBER, Platform.LOCK, Platform.SWITCH]
 
@@ -26,6 +30,11 @@ async def update_listener(hass, entry):
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Oncharger from a config entry."""
+    if not entry.data.get(IP_ADDRESS):
+        raise ConfigEntryError(
+            "Add Oncharger again with the charger’s local IP address."
+        )
+
     oncharger = Oncharger(entry.data)
     coordinator = OnchargerCoordinator(
         oncharger,
@@ -34,10 +43,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     try:
         await coordinator.async_validate_input()
-
     except InvalidAuth as invalid_auth_error:
         raise ConfigEntryAuthFailed from invalid_auth_error
-
     except ConnectionError as connection_error:
         raise ConfigEntryNotReady from connection_error
 

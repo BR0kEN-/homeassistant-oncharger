@@ -7,13 +7,13 @@ import logging
 from typing import Any
 
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .oncharger import Forbidden, Oncharger
+from .oncharger import Oncharger
 from .const import (
+    CHARGER_CURRENT_KEY,
+    CHARGER_VOLTAGE_KEY,
     DOMAIN,
-    CLOUD_UPDATE_INTERVAL,
     LOCAL_UPDATE_INTERVAL,
 )
 
@@ -27,25 +27,16 @@ class OnchargerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Initialize."""
         self._oncharger = oncharger
 
-        interval = (
-            LOCAL_UPDATE_INTERVAL
-            if self._oncharger._ip_address
-            else CLOUD_UPDATE_INTERVAL
-        )
-
         super().__init__(
             hass,
             _LOGGER,
             name=DOMAIN,
-            update_interval=timedelta(seconds=interval),
+            update_interval=timedelta(seconds=LOCAL_UPDATE_INTERVAL),
         )
 
     def _validate(self) -> None:
         """Validate using Oncharger API."""
-        try:
-            return self._oncharger.get_config()
-        except Forbidden as forbidden_error:
-            raise InvalidAuth from forbidden_error
+        return self._oncharger.get_config()
 
     async def async_validate_input(self) -> None:
         """Get new sensor data for Oncharger component."""
@@ -54,21 +45,19 @@ class OnchargerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def _get_data(self) -> dict[str, Any]:
         """Get new sensor data for Oncharger component."""
         try:
-            config: dict[str, Any] = self._oncharger.get_config()
-            status: dict[str, Any] = self._oncharger.get_status()
-            # NOTE: cloud status may return null for keys set in config (e.g. pilot)
-            data = config | {k: v for k, v in status.items() if v is not None}
+            data = self._oncharger.get_config() | self._oncharger.get_status()
 
-            # NOTE: cloud is amp, local is amp1
-            if data.get("amp") is None:
-                data["amp"] = data["amp1"]
-            # NOTE: 3 phase for some reason does not have volt1 but have volt
-            if data.get("volt1") is None:
-                data["volt1"] = data["volt"]
+            # The single-phase current entity uses "amp" in its unique ID.
+            phase_current = f"{CHARGER_CURRENT_KEY}1"
+            if data.get(phase_current) is not None:
+                data[CHARGER_CURRENT_KEY] = data[phase_current]
+
+            # Three-phase firmware can report the first voltage as "volt".
+            phase_voltage = f"{CHARGER_VOLTAGE_KEY}1"
+            if data.get(phase_voltage) is None:
+                data[phase_voltage] = data[CHARGER_VOLTAGE_KEY]
 
             return data
-        except Forbidden as forbidden_error:
-            raise InvalidAuth from forbidden_error
         except ConnectionError as http_error:
             raise UpdateFailed from http_error
 
@@ -78,24 +67,19 @@ class OnchargerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     def _set_charging_current(self, charging_current: float) -> None:
         """Set maximum charging current for Oncharger."""
-        try:
-            self._oncharger.set_max_charging_current(charging_current)
-        except Forbidden as forbidden_error:
-            raise InvalidAuth from forbidden_error
+        self._oncharger.set_max_charging_current(charging_current)
 
     async def async_set_charging_current(self, charging_current: float) -> None:
         """Set maximum charging current for Oncharger."""
         await self.hass.async_add_executor_job(
-            self._set_charging_current, charging_current
+            self._set_charging_current,
+            charging_current,
         )
         await self.async_request_refresh()
 
     def _set_lock_unlock(self, lock: bool) -> None:
         """Set Oncharger to locked or unlocked."""
-        try:
-            self._oncharger.set_lock_unlock(lock)
-        except Forbidden as forbidden_error:
-            raise InvalidAuth from forbidden_error
+        self._oncharger.set_lock_unlock(lock)
 
     async def async_set_lock_unlock(self, lock: bool) -> None:
         """Set Oncharger to locked or unlocked."""
@@ -104,16 +88,9 @@ class OnchargerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     def _set_boost_config(self, *args) -> None:
         """Set Oncharger boost config."""
-        try:
-            self._oncharger.set_boost_config(*args)
-        except Forbidden as forbidden_error:
-            raise InvalidAuth from forbidden_error
+        self._oncharger.set_boost_config(*args)
 
     async def async_set_boost_config(self, *args) -> None:
         """Set Oncharger boost config."""
         await self.hass.async_add_executor_job(self._set_boost_config, *args)
         await self.async_request_refresh()
-
-
-class InvalidAuth(HomeAssistantError):
-    """Error to indicate there is invalid auth."""
