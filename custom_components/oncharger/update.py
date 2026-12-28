@@ -157,4 +157,7 @@ class OnChargerFirmwareUpdate(OnChargerEntity, UpdateEntity):
         """Expose lastVersion even when the update is withheld."""
         if not self.available:
             return None
-        return {"reported_version": self._checker.data.reported}
+        return {
+            **(super().extra_state_attributes or {}),
+            "reported_version": self._checker.data.reported,
+        }

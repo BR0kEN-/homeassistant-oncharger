@@ -8,6 +8,24 @@ Tested with:
 * [32A one-phase Wi-Fi charger](https://oncharger.com.ua/ua/p1422951216-oncharger-gbt-32a.html)
 * [32A three-phase Wi-Fi charger](https://oncharger.com.ua/ua/p1044770084-zaryadnaya-stantsiya-dlya.html)
 
+## How this fork differs from the original
+
+| Feature | [Original v1.6.5](https://github.com/krasnoukhov/homeassistant-oncharger/tree/a245749) | This fork |
+| --- | --- | --- |
+| Minimum Home Assistant version (HACS) | 2023.10.0 | 2026.10.0 |
+| Monitoring and control | Local network or OnCharger cloud | Local network only |
+| Automatic current adjustment | Built-in Boost adjusts current based on phase load | Use a separate controller to set **Maximum current**. Keep [Boost](#boost) disabled. |
+| Charger settings | Maximum charging current | Maximum current, Dynamic Load, Eco mode, and minimum and maximum voltage limits |
+| Safety checks | No switches in Home Assistant | Six switches for RCD, grounding, power contactor, station and battery temperatures, and EV connector checks |
+| Safety errors | No counters in Home Assistant | Four diagnostic counters for RCD, grounding, stuck power contactor, and voltage errors |
+| Charger firmware | Shows the installed version | Shows the installed version and optionally [checks for updates](#firmware-checks) via the cloud |
+
+Both integrations support the same charging measurements and lock controls.
+The fork exposes additional settings and counters when the charger reports them.
+
+Each error counter shows how many times the fault occurred. For alerts, trigger
+an automation when the count increases.
+
 ## Firmware checks
 
 Open the `OnCharger` integration in **Settings → Devices & services** and choose
@@ -33,7 +51,7 @@ the same setting.
 
 If you don't have both load monitoring and a separate controller, consider
 sticking with the [original OnCharger integration](https://github.com/krasnoukhov/homeassistant-oncharger),
-which includes Boost switch.
+which includes a Boost switch.
 
 ## Installation
 

@@ -31,7 +31,9 @@ class OnChargerEntity(CoordinatorEntity[OnChargerCoordinator]):
         self.hass = hass
         self.entity_description = description
         self._entry = entry
-
+        self._attr_extra_state_attributes = {
+            "description": "none",
+        }
         self._attr_unique_id = "-".join(
             [
                 str(coordinator.data[CHARGER_NAME_KEY]),
