@@ -33,7 +33,7 @@ USER_SCHEMA = probatio.Schema(
         probatio.Required(DEVICE_TYPE, default=SINGLE_PHASE): probatio.In(
             (SINGLE_PHASE, THREE_PHASE)
         ),
-        probatio.Required(DEVICE_NAME, default=DOMAIN.capitalize()): cv.string,
+        probatio.Required(DEVICE_NAME, default="OnCharger"): cv.string,
     }
 )
 LOCAL_SCHEMA = probatio.Schema(

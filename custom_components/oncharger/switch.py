@@ -8,7 +8,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN
+from .const import CHARGER_ECO_MODE_KEY, DOMAIN
 from .coordinator import OnChargerCoordinator
 from .entity import OnChargerEntity
 
@@ -23,6 +23,12 @@ def _safety_switch(key: str, translation_key: str) -> SwitchEntityDescription:
 
 
 SWITCH_DESCRIPTIONS = (
+    SwitchEntityDescription(
+        key=CHARGER_ECO_MODE_KEY,
+        translation_key=CHARGER_ECO_MODE_KEY,
+        entity_category=EntityCategory.CONFIG,
+        icon="mdi:leaf",
+    ),
     SwitchEntityDescription(
         key="dynamicLoad",
         translation_key="dynamic_load",

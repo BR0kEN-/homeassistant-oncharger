@@ -1,13 +1,18 @@
 {
+  "selector": {
+    "device_type": {
+      "options": {
+        "single_phase": "Single-phase",
+        "three_phase": "Three-phase"
+      }
+    }
+  },
   "config": {
     "step": {
       "user": {
         "data": {
           "device_type": "Select charger type",
-          "device_name": "Name for the device in HA"
-        },
-        "data_description": {
-          "device_type": "Single phase or three phase device"
+          "device_name": "Name for the device in Home Assistant"
         }
       },
       "local": {
@@ -40,7 +45,14 @@
   "entity": {
     "update": {
       "firmware": {
-        "name": "Firmware"
+        "name": "Firmware",
+        "state_attributes": {
+          "description": {
+            "state": {
+              "none": "Home Assistant sends the charger ID, installed version and Service password to `my.oncharger.com` at startup and every six hours. The entity's `reported_version` attribute shows the version returned by the service. Home Assistant flags an update only when the service reports `status: true` and a newer version. Use the charger dashboard to install firmware."
+            }
+          }
+        }
       }
     },
     "number": {
@@ -100,24 +112,76 @@
     },
     "lock": {
       "lock": {
-        "name": "Lock"
+        "name": "Lock",
+        "state_attributes": {
+          "description": {
+            "state": {
+              "none": "Blocks/allows charging."
+            }
+          }
+        }
       }
     },
     "switch": {
+      "eco": {
+        "name": "Eco mode",
+        "state_attributes": {
+          "description": {
+            "state": {
+              "none": "Turns off the LCD display while idle."
+            }
+          }
+        }
+      },
       "dynamic_load": {
-        "name": "Dynamic Load"
+        "name": "Dynamic Load",
+        "state_attributes": {
+          "description": {
+            "state": {
+              "none": "Automatic current regulation on voltage fluctuations."
+            }
+          }
+        }
       },
       "safety_rcd": {
-        "name": "Safety: RCD check"
+        "name": "Safety: RCD check",
+        "state_attributes": {
+          "description": {
+            "state": {
+              "none": "The built-in RCD trips if the leakage current exceeds 15 mA. Runs before every charging session."
+            }
+          }
+        }
       },
       "safety_grounding": {
-        "name": "Safety: Grounding check"
+        "name": "Safety: Grounding check",
+        "state_attributes": {
+          "description": {
+            "state": {
+              "none": "Continuously checks the presence of a ground connection at the charging station. Contributes significantly to heat generation inside the station's enclosure; disabling it stops the check, though it does not disconnect the actual ground connection from the device. This test may be disabled in high-ambient-temperature conditions, provided you are certain that the grounding has been installed in compliance with local electrical safety standards."
+            }
+          }
+        }
       },
       "safety_power_contactor": {
-        "name": "Safety: Power contactor check"
+        "name": "Safety: Power contactor check",
+        "state_attributes": {
+          "description": {
+            "state": {
+              "none": "Verifies the opening of the power relay terminals after the charging process has stopped."
+            }
+          }
+        }
       },
       "safety_station_temperature": {
-        "name": "Safety: Station temperature check"
+        "name": "Safety: Station temperature check",
+        "state_attributes": {
+          "description": {
+            "state": {
+              "none": "Checks the heat inside the charging station to reduce charging power in the event of overheating."
+            }
+          }
+        }
       },
       "safety_battery_temperature": {
         "name": "Safety: Battery temperature check"
