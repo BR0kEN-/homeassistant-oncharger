@@ -17,6 +17,5 @@
 !/custom_components/oncharger/
 !/custom_components/oncharger/*.py
 !/custom_components/oncharger/manifest.json
-!/custom_components/oncharger/strings.json
 !/custom_components/oncharger/translations/
 !/custom_components/oncharger/translations/*.json
