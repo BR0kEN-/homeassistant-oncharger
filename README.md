@@ -8,6 +8,20 @@ Tested with:
 * [32A one-phase Wi-Fi charger](https://oncharger.com.ua/ua/p1422951216-oncharger-gbt-32a.html)
 * [32A three-phase Wi-Fi charger](https://oncharger.com.ua/ua/p1044770084-zaryadnaya-stantsiya-dlya.html)
 
+## Dashboard card: EV Garage
+
+[EV Garage](https://github.com/BR0kEN-/ha-ev-garage) works on top of this integration and
+puts the charger on your dashboard:
+
+[![The EV Garage card while charging, waiting for the scheduled start, and with a hot charger](https://raw.githubusercontent.com/BR0kEN-/ha-ev-garage/main/docs/images/overview.webp)](https://github.com/BR0kEN-/ha-ev-garage)
+
+* See the charge live and how much of the battery is filled.
+* Plug the car in and let it start at night.
+* Look back at every session, with totals for each month.
+* Keep several cars, each with its own photo and history.
+
+[Install EV Garage](https://github.com/BR0kEN-/ha-ev-garage#installation)
+
 ## How this fork differs from the original
 
 | Feature | [Original v1.6.5](https://github.com/krasnoukhov/homeassistant-oncharger/tree/a245749) | This fork |
